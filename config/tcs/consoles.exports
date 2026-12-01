@@ -1,0 +1,19 @@
+# Host kernel NFS exports for the control-room consoles (mkotcsboot-lv1).
+# Installed to /etc/exports.d/ by nfsv2-bootserver-tcs. Separate from
+# config/tcs/exports, which the NFSv2 container serves to the VME crates at
+# 10.2.2.145; the consoles mount these from the host itself (mkotcsboot-lv1).
+#
+# They replace the consoles' pisces:/export/gemdata/... automounts
+# (/etc/auto.swgcommon) and /net/pisces/export/gemini config access, so
+# operators can read crate data (hrwfs, pwfs1/2, gmosoi) and edit tuned config
+# (gnirscc gnirsConfig/gnirsMechanisms, gmoscc LUTs).
+#
+# all_squash,anonuid=2966,anongid=10: every console user, root included, reads
+# and writes as the crates' NFS user. The crates create date directories as
+# 2966:10 mode 0750, so this is what makes them readable from the consoles
+# (REL-5047, 2026-11-30). It also keeps consoles from changing the root-owned,
+# RPM-installed binaries under /gemini; only 0666/0777 files are writable.
+#
+# Clients: the two console subnets the host already exports /gem_sw to.
+/gemdata 10.1.44.0/24(rw,sync,no_subtree_check,all_squash,anonuid=2966,anongid=10) 10.2.44.0/24(rw,sync,no_subtree_check,all_squash,anonuid=2966,anongid=10)
+/gemini  10.1.44.0/24(rw,sync,no_subtree_check,all_squash,anonuid=2966,anongid=10) 10.2.44.0/24(rw,sync,no_subtree_check,all_squash,anonuid=2966,anongid=10)
