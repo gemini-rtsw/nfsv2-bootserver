@@ -33,7 +33,8 @@ Requires:       systemd
 %description tcs
 Configuration and systemd unit for the TCS boot server: exports /gem_sw to the
 RTEMS VME clients and serves TFTP from / so the bootloader's absolute paths
-resolve.
+resolve. Also exports /gemdata and /gemini from the host's own kernel NFS to
+the control-room consoles (/etc/exports.d), squashed to the crates' NFS user.
 
 %package altair
 Summary:        NFSv2 boot server configuration for the Altair (VxWorks) host
@@ -74,9 +75,19 @@ for v in tcs altair; do
   # .rhosts must not be group- or world-writable, or rshd ignores it.
   install -Dpm 0644 config/${v}/rhosts     %{buildroot}%{_sysconfdir}/%{name}/${v}/rhosts
 done
+# Host kernel NFS reads /etc/exports.d/*.exports. Mode 0644, root-owned.
+install -Dpm 0644 config/tcs/consoles.exports \
+  %{buildroot}%{_sysconfdir}/exports.d/%{name}-tcs-consoles.exports
 
 %post tcs
 %systemd_post %{name}-tcs.service
+# Console exports: re-read the host's kernel NFS exports. Only adds or drops
+# /gemdata and /gemini for the consoles; every other export (/gem_sw) and the
+# container are untouched, so this never interrupts a crate. Skipped where the
+# host NFS server isn't running (build and dev containers).
+if command -v exportfs >/dev/null 2>&1 && systemctl -q is-active nfs-server 2>/dev/null; then
+  exportfs -ra || :
+fi
 %preun tcs
 %systemd_preun %{name}-tcs.service
 # Plain postun, NOT _with_restart: an upgrade must not bounce a live boot
@@ -84,6 +95,9 @@ done
 # restarts deliberately, when no crate is booting.
 %postun tcs
 %systemd_postun %{name}-tcs.service
+if command -v exportfs >/dev/null 2>&1 && systemctl -q is-active nfs-server 2>/dev/null; then
+  exportfs -ra || :
+fi
 
 %post altair
 %systemd_post %{name}-altair.service
@@ -103,6 +117,7 @@ done
 %config(noreplace) %{_sysconfdir}/sysconfig/%{name}-tcs
 %config(noreplace) %{_sysconfdir}/%{name}/tcs/exports
 %config(noreplace) %{_sysconfdir}/%{name}/tcs/rhosts
+%config(noreplace) %{_sysconfdir}/exports.d/%{name}-tcs-consoles.exports
 
 %files altair
 %{_unitdir}/%{name}-altair.service
@@ -113,6 +128,10 @@ done
 %config(noreplace) %{_sysconfdir}/%{name}/altair/rhosts
 
 %changelog
+* Tue Dec 01 2026 Hawi Stecher <hawi.stecher@noirlab.edu> - 1.0.0-1
+- tcs: add host NFS exports of /gemdata and /gemini to the consoles,
+  squashed to the crates' uid 2966, replacing the pisces automounts (REL-5047).
+
 * Mon Aug 24 2026 Hawi Stecher <hawi.stecher@noirlab.edu> - 1.0.0-1
 - Migrate from GitLab CI to the gemini-rtsw GitHub pipeline.
 - Collapse the tcs-main and main branches into one branch with per-variant

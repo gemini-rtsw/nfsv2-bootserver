@@ -56,4 +56,29 @@ for v in tcs altair; do
   rm -rf "$d"; trap - EXIT
   echo "OK: $v"
 done
+
+# tcs console exports: host kernel NFS exports for the consoles. Every client
+# must be squashed to the crates' uid: a console must never get root (or its
+# own uid) on /gemini, where the RPM-installed binaries live.
+rpm=$(ls rpms/nfsv2-bootserver-tcs-[0-9]*.rpm 2>/dev/null | head -1) || true
+[ -n "$rpm" ] || fail "no tcs subpackage built"
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+( cd "$d" && rpm2cpio "$OLDPWD/$rpm" | cpio -idm --quiet )
+f=/etc/exports.d/nfsv2-bootserver-tcs-consoles.exports
+[ -f "$d$f" ] || fail "tcs console exports: $f not in package"
+rpm -qpc "$rpm" 2>/dev/null | grep -qx "$f" || fail "tcs console exports: $f is not marked %config"
+lines=$(grep -v '^[[:space:]]*#' "$d$f" | awk 'NF')
+[ "$(echo "$lines" | awk '{print $1}' | sort | tr '\n' ' ')" = "/gemdata /gemini " ] \
+  || fail "tcs console exports: expected exactly /gemdata and /gemini, got: $(echo "$lines" | awk '{print $1}' | tr '\n' ' ')"
+for c in $(echo "$lines" | awk '{for (i = 2; i <= NF; i++) print $i}'); do
+  case "$c" in
+    *no_root_squash*) fail "tcs console exports: no_root_squash in $c" ;;
+    *'(rw,'*all_squash,anonuid=2966,anongid=10*) ;;
+    *) fail "tcs console exports: client $c is not rw,all_squash,anonuid=2966,anongid=10" ;;
+  esac
+done
+rm -rf "$d"; trap - EXIT
+echo "OK: tcs-consoles"
+
 echo "All RPM checks passed."
