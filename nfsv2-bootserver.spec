@@ -128,6 +128,10 @@ fi
 %config(noreplace) %{_sysconfdir}/%{name}/altair/rhosts
 
 %changelog
+* Fri Dec 18 2026 Hawi Stecher <hawi.stecher@noirlab.edu> - 1.0.0-1
+- tcs: serve the MCS crate (10.2.2.105) from /gem_base/epics/ioc/mcs_mk,
+  bound read-only, like the SCS (REL-5085).
+
 * Tue Dec 01 2026 Hawi Stecher <hawi.stecher@noirlab.edu> - 1.0.0-1
 - tcs: add host NFS exports of /gemdata and /gemini to the consoles,
   squashed to the crates' uid 2966, replacing the pisces automounts (REL-5047).
