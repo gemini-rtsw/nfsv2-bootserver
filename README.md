@@ -114,8 +114,9 @@ RPM writes `.rpmnew` files and you merge them yourself.
 
 A crate whose IOC installs outside `/gemini` needs its directory bind-mounted
 into the container (`EXTRA_DOCKER_ARGS` in the sysconfig) and its own export
-line. Example: the SCS boots from `/gem_base/epics/ioc/scs_mk`, bound
-read-only and exported to 10.2.2.107 only (`cd819b2`). Don't add such a path
+line. Exception: `/gem_base` is bound whole and read-only, and exported
+read-only to 10.2.2.0/255.255.255.0, so RTEMS IOCs that install to
+`/gem_base/epics/ioc/<ioc>` (SCS, ECS, ...) need no change here. Don't add such a path
 to `EXTRA_EXPORT_DIRS`: the unit chmods those 0777 on the host.
 
 > **One export path per line.** `nfs-user-server` takes the *first* line for a
