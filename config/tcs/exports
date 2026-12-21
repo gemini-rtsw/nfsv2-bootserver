@@ -2,7 +2,13 @@
 #
 # nfs-user-server wants ONE line per export path with all clients on it.
 # Splitting a path across several lines makes the later lines ineffective.
-/gem_sw 10.1.2.177(rw,no_root_squash) 10.2.2.104(rw,no_root_squash)
+# 10.2.2.102 (ag, MVME2700, PPCBug) and 10.2.2.106 (pcs, MVME6100, MOTLoad)
+# are RTEMS 4.10 / EPICS 3.14.12.8 IOCs (REL-5084). They TFTP
+# /gem_sw/prod/redirector/<ioc> and NFS-mount <server>:/gem_sw to run
+# prod/redirector/<ioc>.cmd; the ag-mk-ioc and pcs-mk-ioc RPMs install there.
+# Read-only: they write nothing under /gem_sw; their config still comes from
+# 10.2.71.11:/gem_sw/etc/rtconfig.
+/gem_sw 10.1.2.177(rw,no_root_squash) 10.2.2.104(rw,no_root_squash) 10.2.2.102(ro,no_root_squash) 10.2.2.106(ro,no_root_squash)
 
 # /gemini is a second export root, not part of /gem_sw: RPM-installed GEM8.6
 # instrument software (gmoscc et al) lands at /gemini/GEM8.6/... on the host.
